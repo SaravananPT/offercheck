@@ -84,16 +84,13 @@ jobs:
           node scripts/monitor.mjs
           npx playwright install --with-deps chromium
           E2E_BASE_URL="$BASE_URL/" npx playwright test --project=desktop
-      - name: Mark last-good
-        if: ${{ steps.live.outcome == 'success' }}
-        run: git tag -f last-good ${{ needs.build.outputs.sha }} && git push -f origin last-good
-      - name: Roll back to last-good
-        if: ${{ steps.live.outcome != 'success' && inputs.ref == '' }}
+      - name: Roll back to the last good build
+        if: ${{ steps.live.outcome != 'success' }}
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh label create incident --color d73a4a 2>/dev/null || true
-          gh issue create --label incident --title "🔁 Deploy of ${{ needs.build.outputs.sha }} failed live checks: rolled back" --body "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          if git ls-remote --exit-code --tags origin last-good; then gh workflow run build-deploy -f ref=last-good; fi
+          gh issue create --label incident --title "🔁 Deploy ${{ needs.build.outputs.sha }} failed live checks: rolling back" --body "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh workflow run rollback.yml
           exit 1
   notify-search-engines:
     needs: verify

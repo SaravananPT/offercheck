@@ -1,0 +1,30 @@
+name: rollback
+# Redeploys the site artifact of the most recent build-deploy run that passed live verification.
+# Triggered by build-deploy on failed live checks, by the portfolio controller (FIX), or manually.
+on: { workflow_dispatch: {} }
+permissions: { contents: read, pages: write, id-token: write, actions: read, issues: write }
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    outputs: { run: "${{ steps.find.outputs.run }}" }
+    steps:
+      - id: find
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          run=$(gh run list -R ${{ github.repository }} --workflow build-deploy --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          [ -z "$run" ] && { echo "no successful build to roll back to"; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"; echo "Rolling back to run $run"
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site, run-id: "${{ steps.find.outputs.run }}", github-token: "${{ github.token }}" }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: restore
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh issue comment -R ${{ github.repository }} $(gh issue list -R ${{ github.repository }} --label incident --state open --json number -q '.[0].number') --body "↩️ Rolled back to build from run ${{ needs.restore.outputs.run }}." 2>/dev/null || true
