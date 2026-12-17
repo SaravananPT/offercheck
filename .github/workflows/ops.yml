@@ -1,0 +1,26 @@
+name: ops-monitor
+# Every 6h: check the live site. Broken → open one issue (you get an email). Fixed → close it automatically.
+on:
+  schedule: [{ cron: "15 */6 * * *" }]
+  workflow_dispatch:
+permissions: { contents: read, issues: write }
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: check
+        run: node scripts/monitor.mjs
+        continue-on-error: true
+        env: { BASE_URL: "${{ vars.BASE_URL || 'https://saravananpt.github.io/offercheck' }}" }
+      - name: Open or close incident issue
+        env: { GH_TOKEN: "${{ github.token }}", OUTCOME: "${{ steps.check.outcome }}" }
+        run: |
+          gh label create incident --color d73a4a 2>/dev/null || true
+          open=$(gh issue list --label incident --state open --json number -q '.[0].number')
+          if [ "$OUTCOME" = "failure" ]; then
+            if [ -z "$open" ]; then gh issue create --title "🔴 Site health check failing" --label incident --body-file monitor-report.md; fi
+            exit 1
+          elif [ -n "$open" ]; then gh issue close "$open" --comment "✅ Recovered automatically at $(date -u)."; fi

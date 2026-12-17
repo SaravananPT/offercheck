@@ -1,36 +1,26 @@
-# Status: 2026-12-18 (overnight build)
+# Status: 2026-12-18
+
+## Model (pivoted after owner feedback)
+An **autonomous SEO money site**. GitHub Actions acts as the operator: it publishes content on a drip, pings search engines, monitors, converts the waitlist, reports and optimizes. You are the owner, not the operator. Revenue streams: ₹299 digital pack (automatic delivery via Gumroad), AdSense Auto Ads, disclosed affiliate links. Each switches on with a single repo variable.
+
+**Why this model over faceless IG/YouTube:** zero budget plus no daily involvement rules out paid ads and manual posting. IG/YouTube automated publishing needs your accounts, Meta app review and YouTube API audit (unaudited apps can only upload *private* videos), and mass-generated AI channels risk demonetization under "inauthentic/reused content" rules. Search is the only free acquisition channel a bot can legitimately run end to end. Calculator pages with real computed numbers are the kind of scaled content search engines reward, unlike AI filler.
 
 ## Live
-- **App:** https://saravananpt.github.io/offercheck/
-- **Repo:** https://github.com/SaravananPT/offercheck (public, MIT). CI runs tests → build → deploy to Pages on every push to `main`.
-- **SEO:** 50 CTC pages (`/ctc/3-lpa/` … `/ctc/1-crore/`) + index + sitemap.xml + robots.txt + OG image.
+- App: https://saravananpt.github.io/offercheck/ · Repo: https://github.com/SaravananPT/offercheck
+- ~57 pages on day 1, growing by 4 pages/day to ~177 (queue: 99 city pages + 21 regime pages).
 
 ## Done
-- Tax engine `src/tax.js`: FY 2026-27 new + old regime, 87A rebate with marginal relief, surcharge with marginal relief, cess, PF (full/capped/none), gratuity, employer NPS caps, HRA, 80C/80D/80CCD(1B)/home loan, professional tax by state, reverse CTC solver, offer comparison, counter-offer math. **15 unit tests pass.** Spot-checked against public calculators (₹10L CTC → ~₹71k/mo).
-- UI: offer comparison (up to 4 + current), verdict, share links (state in URL fragment), print-to-PDF, in-hand calculator, target-CTC, negotiation planner with 3 copyable scripts, pricing, FAQ, privacy page. Tested on desktop + mobile, no console errors.
-- Paid product: **Offer Review Pack** written and exported to PDF, kept private outside the repo: `~/offercheck-private/OfferCheck-Offer-Review-Pack.pdf`.
-- Docs: BUSINESS.md (validation, model, $1M roadmap), LAUNCH_KIT.md (drafted posts).
+- Tested tax engine (18 tests incl. build + drip schedule), offer comparison app, negotiation planner, 50 CTC pages
+- Drip publisher, IndexNow pings, monitor with incident issues, waitlist auto-responder and launch notifier, weekly metrics + rule-based optimizer + report, Budget reminder
+- Paid product written: `~/offercheck-private/OfferCheck-Offer-Review-Pack.pdf` (kept private)
 
 ## Traction / revenue
-**None yet.** No users, no sign-ups, no sales. Nothing was posted on any community because that needs your accounts.
+None yet. 0 users, 0 sign-ups, ₹0. Nothing was posted anywhere on your behalf.
 
-## Blockers needing you (≈30 min total)
-1. **Checkout (needs your KYC):** create a Razorpay Payment Page (₹299, deliver the PDF via the thank-you redirect/email) or a Gumroad product (upload the PDF). Then:
-   `gh variable set PRO_URL -R SaravananPT/offercheck --body "<your link>" && gh workflow run deploy.yml -R SaravananPT/offercheck`
-   The Pro button switches automatically from "Join early-access list" to "Buy for ₹299".
-2. **Analytics:** create a free GoatCounter account (cookie-free) and add its script tag to `web/index.html`. `config.js` already sends events (share, add_offer, pro_click, copy_script) to `window.goatcounter`.
-3. **Search Console:** verify the site and submit the sitemap.
-4. **Cloudflare (optional):** `wrangler login` had expired, so the site is on GitHub Pages instead. A custom domain (e.g. offercheck.maydec.in) can be pointed at Pages later. If you do, rebuild with `BASE_URL` set.
-5. **Post the launch drafts** in `docs/LAUNCH_KIT.md` from your own accounts.
+## Blockers
+All consolidated in **docs/OWNER_CHECKLIST.md**: Gumroad (revenue), GoatCounter (analytics), custom domain + Search Console + AdSense, affiliates.
 
 ## Known limitations
-- Professional-tax values are approximate per state. HRA component assumed at min(50% basic, 40% of cash).
-- Variable pay is taxed in the same year at the expected payout %. Perquisites and other income are not modelled.
-- Waitlist uses public GitHub issues, so the audience is limited to GitHub users. Replace it with a form once analytics/email exist.
-- ESOP value is a user input; no valuation logic.
-
-## Next build items
-- City pages ("X LPA in Bangalore/Hyderabad/Pune"), "old vs new regime at X LPA" pages
-- Email capture (once a provider is chosen) instead of GitHub-issue waitlist
-- Offer-letter PDF upload → field extraction (client-side) for the paid tier
-- Hindi/Tamil versions of the top SEO pages
+- Waitlist uses GitHub issues (only reachable by GitHub users). The real funnel is the Gumroad buy button once step 1 is done.
+- Professional tax approximated per state. Perquisites and other income not modelled.
+- GitHub disables cron in public repos after 60 days without commits. The weekly job commits metrics, which prevents this.

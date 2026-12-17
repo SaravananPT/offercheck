@@ -1,0 +1,35 @@
+name: weekly-optimize-report
+# Mondays: collect metrics, apply optimization rules (commit strategy changes), post the owner report as an issue.
+# The weekly commit also keeps scheduled workflows from being auto-disabled for inactivity.
+on:
+  schedule: [{ cron: "0 3 * * 1" }]
+  workflow_dispatch:
+permissions: { contents: write, issues: write, actions: write }
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/optimize.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+          GUMROAD_TOKEN: ${{ secrets.GUMROAD_TOKEN }}
+          BASE_URL: ${{ vars.BASE_URL || 'https://saravananpt.github.io/offercheck' }}
+      - name: Commit strategy + metrics log
+        run: |
+          git config user.name "offercheck-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/ && git commit -m "chore(ops): weekly metrics + strategy update" && git push || echo "nothing to commit"
+      - name: Post report
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh label create report --color 0e8a16 2>/dev/null || true
+          gh issue create --title "📊 Weekly report $(date -u +%F)" --label report --body-file weekly-report.md
+          # keep only the latest 4 reports open
+          gh issue list --label report --state open --json number -q '.[4:][].number' | xargs -r -n1 gh issue close
+      - name: Redeploy if strategy changed
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run build-deploy || true

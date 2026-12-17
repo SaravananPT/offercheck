@@ -1,15 +1,29 @@
 // Builds the static site into ./site: app + one SEO page per CTC + sitemap.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { computeSalary, inr, RULES } from '../src/tax.js';
+import { publishedPages, allExtraPages } from './pages-extra.mjs';
 
 const BASE_URL = process.env.BASE_URL || 'https://saravananpt.github.io/offercheck';
 const REPO_URL = process.env.REPO_URL || 'https://github.com/SaravananPT/offercheck';
 const PRO_URL = process.env.PRO_URL || ''; // e.g. a Razorpay Payment Page / Gumroad link once the owner creates one
 const WAITLIST_URL = process.env.WAITLIST_URL || `${REPO_URL}/issues/new?template=pro-early-access.md&title=Pro+early+access`;
 const YEAR = RULES.year;
+// Monetization + analytics switch on when the owner sets these (GitHub repo variables). All optional.
+const ADSENSE_CLIENT = process.env.ADSENSE_CLIENT || '';       // ca-pub-XXXXXXXXXXXXXXXX → Google Auto Ads
+const GOATCOUNTER_CODE = process.env.GOATCOUNTER_CODE || '';   // e.g. "offercheck" → offercheck.goatcounter.com
+const AFFILIATES = JSON.parse(process.env.AFFILIATES_JSON || '[]'); // [{label,url,blurb}]
+const INDEXNOW_KEY = process.env.INDEXNOW_KEY || '7f3c9a1e5b2d4c8f9e0a1b2c3d4e5f60';
+const LAUNCH_DATE = process.env.LAUNCH_DATE || '2026-12-18';
+const STRATEGY = JSON.parse(readFileSync('content/strategy.json', 'utf8'));
+const PAGES_PER_DAY = +(process.env.PAGES_PER_DAY || STRATEGY.pagesPerDay || 4);
+const HEAD_EXTRA = [
+  ADSENSE_CLIENT && `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>`,
+  GOATCOUNTER_CODE && `<script data-goatcounter="https://${GOATCOUNTER_CODE}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>`,
+].filter(Boolean).join('\n');
+const AFF_BOX = AFFILIATES.length ? `<section class="card"><h2>Useful next steps</h2><ul>${AFFILIATES.map((a) => `<li><a href="${a.url}" rel="sponsored nofollow noopener" target="_blank">${a.label}</a>: ${a.blurb || ''}</li>`).join('')}</ul><p class="fine">Some links are affiliate links. We may earn a commission at no cost to you.</p></section>` : '';
 const OUT = 'site';
 
-const fill = (s) => s.replaceAll('{{BASE_URL}}', BASE_URL).replaceAll('{{REPO_URL}}', REPO_URL).replaceAll('{{YEAR}}', YEAR);
+const fill = (s) => s.replace('</head>', `${HEAD_EXTRA}\n</head>`).replaceAll('{{BASE_URL}}', BASE_URL).replaceAll('{{REPO_URL}}', REPO_URL).replaceAll('{{YEAR}}', YEAR);
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -33,9 +47,9 @@ const shell = (title, desc, path, body) => `<!DOCTYPE html><html lang="en-IN"><h
 <title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${BASE_URL}/${path}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:image" content="${BASE_URL}/og.png">
 <link rel="icon" href="${'../'.repeat(path.split('/').filter(Boolean).length - (path.endsWith('/') ? 0 : 1))}favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="${'../'.repeat(path.split('/').filter(Boolean).length - (path.endsWith('/') ? 0 : 1))}style.css"></head>
+<link rel="stylesheet" href="${'../'.repeat(path.split('/').filter(Boolean).length - (path.endsWith('/') ? 0 : 1))}style.css">${HEAD_EXTRA}</head>
 <body><header class="top"><a class="brand" href="${BASE_URL}/"><span class="logo">₹</span>OfferCheck</a><nav><a href="${BASE_URL}/#compare">Compare offers</a><a href="${BASE_URL}/ctc/">In-hand by CTC</a><a href="${BASE_URL}/#negotiate">Negotiate</a></nav></header>
-<main class="seo">${body}</main><footer><p>OfferCheck · <a href="${REPO_URL}">Open source</a> · Estimates only, not tax advice. ${YEAR} rules.</p></footer></body></html>`;
+<main class="seo">${body}${path.includes('/') && !path.startsWith('privacy') ? AFF_BOX : ''}</main><footer><p>OfferCheck · <a href="${REPO_URL}">Open source</a> · Estimates only, not tax advice. ${YEAR} rules.</p></footer></body></html>`;
 
 writeFileSync(`${OUT}/privacy.html`, shell('Privacy — OfferCheck', 'OfferCheck runs entirely in your browser.', 'privacy.html', `<section class="card"><h1>Privacy</h1>
 <p>Every OfferCheck calculation runs in your browser. Salary figures are never sent to or stored on any server we run. We don't have one.</p>
@@ -91,6 +105,25 @@ const indexRows = lakhs.map((l) => { const r = computeSalary({ ctc: l * 1e5 }); 
 writeFileSync(`${OUT}/ctc/index.html`, shell(`CTC to in-hand salary table ${YEAR}: every CTC from ₹3L to ₹1Cr`, `Monthly in-hand salary for every CTC from ₹3 LPA to ₹1 Crore under ${YEAR} tax rules.`, 'ctc/',
   `<section class="card"><h1>In-hand salary for every CTC, ${YEAR}</h1><p class="muted">New tax regime, 50% basic, 12% PF, gratuity inside CTC, Karnataka professional tax. To use your own structure, try the <a href="${BASE_URL}/#calc">calculator</a>.</p>
 <div class="tablewrap"><table><tr><th>CTC</th><th>Monthly in-hand</th><th>Income tax / yr</th></tr>${indexRows}</table></div></section>`));
+
+// ---------- drip-published page families ----------
+const ctx = { BASE_URL, LAUNCH_DATE, PAGES_PER_DAY };
+const live = publishedPages(ctx, new Date(), STRATEGY);
+for (const pg of live) {
+  mkdirSync(`${OUT}/${pg.path}`, { recursive: true });
+  writeFileSync(`${OUT}/${pg.path}index.html`, shell(pg.title, pg.desc, pg.path, pg.body));
+  urls.push(pg.path);
+}
+for (const fam of ['regime', 'city']) {
+  const items = live.filter((p) => p.path.startsWith(fam + '/'));
+  if (!items.length) continue;
+  const h = fam === 'regime' ? `Old vs new regime by salary, ${YEAR}` : `In-hand salary by city, ${YEAR}`;
+  writeFileSync(`${OUT}/${fam}/index.html`, shell(h, h, `${fam}/`, `<section class="card"><h1>${h}</h1><ul>${items.map((p) => `<li><a href="${BASE_URL}/${p.path}">${p.title}</a></li>`).join('')}</ul></section>`));
+  urls.push(`${fam}/`);
+}
+writeFileSync(`${OUT}/published.json`, JSON.stringify({ built: new Date().toISOString(), total: urls.length, dripLive: live.length, dripTotal: allExtraPages(ctx).length, urls: urls.map((u) => `${BASE_URL}/${u}`) }, null, 1));
+writeFileSync(`${OUT}/${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
+if (ADSENSE_CLIENT) writeFileSync(`${OUT}/ads.txt`, `google.com, ${ADSENSE_CLIENT.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n`);
 
 const today = new Date().toISOString().slice(0, 10);
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${BASE_URL}/${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);

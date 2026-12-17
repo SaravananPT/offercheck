@@ -1,0 +1,12 @@
+name: budget-watch
+# Tax rules change with each Union Budget (1 Feb). Opens a reminder issue so the engine gets re-verified.
+on:
+  schedule: [{ cron: "0 6 2 2 *" }]
+permissions: { issues: write }
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: >-
+          gh issue create -R ${{ github.repository }} --title "🧾 Union Budget released: verify tax rules in src/tax.js" --body "Check slabs, standard deduction, 87A rebate, surcharge for the new FY. Update RULES + tests, then bump RULES.year. All pages regenerate automatically."

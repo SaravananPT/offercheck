@@ -1,0 +1,37 @@
+name: waitlist-automation
+# New waitlist issue → instant thank-you. Once PRO_URL is set → every waiting person gets the buy link exactly once.
+on:
+  issues: { types: [opened] }
+  schedule: [{ cron: "0 5 * * *" }]
+  workflow_dispatch:
+permissions: { issues: write }
+jobs:
+  respond:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        env: { PRO_URL: "${{ vars.PRO_URL }}", SITE: "${{ vars.BASE_URL || 'https://saravananpt.github.io/offercheck' }}" }
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pro = process.env.PRO_URL, site = process.env.SITE;
+            if (context.eventName === 'issues') {
+              const i = context.payload.issue;
+              if (!/early access|waitlist/i.test(i.title) && !i.labels.some(l => l.name === 'waitlist')) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body: `Thanks! This is an automated reply. Questions about your own numbers are usually answered by the calculator at ${site}. Bugs get fixed in the next release.` });
+                return;
+              }
+              await github.rest.issues.addLabels({ owner, repo, issue_number: i.number, labels: ['waitlist'] });
+              await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body: pro
+                ? `Thanks for your interest! The Offer Review Pack is available now: ${pro}`
+                : `You're on the list ✅. You'll get a notification on this issue the moment the Offer Review Pack launches. Meanwhile, the free planner is here: ${site}/#negotiate` });
+              if (pro) await github.rest.issues.addLabels({ owner, repo, issue_number: i.number, labels: ['notified'] });
+              return;
+            }
+            if (!pro) return;
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, labels: 'waitlist', state: 'open' });
+            for (const i of issues.filter(i => !i.labels.some(l => l.name === 'notified'))) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body: `🎉 The Offer Review Pack is live: ${pro}\n\nYou asked to be notified, so this is the one and only message. Closing this issue.` });
+              await github.rest.issues.addLabels({ owner, repo, issue_number: i.number, labels: ['notified'] });
+              await github.rest.issues.update({ owner, repo, issue_number: i.number, state: 'closed' });
+            }

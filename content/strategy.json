@@ -1,0 +1,13 @@
+{
+  "note": "Edited automatically by scripts/optimize.mjs (weekly). Families with poor traffic after the trial window are paused; drip speed rises when traffic grows.",
+  "pagesPerDay": 4,
+  "families": {
+    "regime": {
+      "enabled": true
+    },
+    "city": {
+      "enabled": true
+    }
+  },
+  "history": []
+}
