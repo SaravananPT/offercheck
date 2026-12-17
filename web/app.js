@@ -18,7 +18,14 @@ function loadFromHash() {
   if (!m) return;
   try {
     const parsed = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-    if (parsed && parsed.current && Array.isArray(parsed.offers)) { state = parsed; track('shared_link_open'); }
+    if (parsed && typeof parsed.current === 'object' && Array.isArray(parsed.offers)) {
+      // Merge with defaults so partial / hand-edited links never break the UI
+      state = {
+        current: blank('Current job', 0, parsed.current),
+        offers: parsed.offers.slice(0, 4).map((o, i) => blank(`Offer ${String.fromCharCode(65 + i)}`, 0, o)),
+      };
+      track('shared_link_open');
+    }
   } catch { /* ignore malformed links */ }
 }
 const shareUrl = () => `${location.origin}${location.pathname}#s=${btoa(unescape(encodeURIComponent(JSON.stringify(state))))}`;
@@ -195,7 +202,7 @@ Your walk-away line: ${L(c.walkAway)}. Below this, the move isn't worth it on yo
 function setupPro() {
   const btn = $('#proBtn');
   if (CONFIG.proUrl) { btn.href = CONFIG.proUrl; btn.textContent = 'Buy for ₹299'; $('#proNote').textContent = 'Secure checkout. Instant download.'; }
-  else { btn.href = CONFIG.waitlistUrl; btn.textContent = 'Join the early-access list'; $('#proNote').textContent = 'Launching soon. Join the list and you'll be notified first.'; }
+  else { btn.href = CONFIG.waitlistUrl; btn.textContent = 'Join the early-access list'; $('#proNote').textContent = 'Launching soon. Join the list to be notified first.'; }
   btn.addEventListener('click', () => track('pro_click', { live: !!CONFIG.proUrl }));
 }
 
