@@ -3,6 +3,7 @@ name: budget-watch
 on:
   schedule: [{ cron: "0 6 2 2 *" }]
   workflow_dispatch:
+    inputs: { dry_run: { description: 'Only print', default: 'true' } }
 permissions: { issues: write }
 jobs:
   remind:
@@ -10,4 +11,4 @@ jobs:
     steps:
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: >-
-          gh issue create -R ${{ github.repository }} --title "🧾 Union Budget released: verify tax rules in src/tax.js" --body "Check slabs, standard deduction, 87A rebate, surcharge for the new FY. Update RULES + tests, then bump RULES.year. All pages regenerate automatically."
+          ${{ inputs.dry_run == 'true' && 'echo DRY-RUN would run:' || '' }} gh issue create -R ${{ github.repository }} --title "🧾 Union Budget released: verify tax rules in src/tax.js" --body "Check slabs, standard deduction, 87A rebate, surcharge for the new FY. Update RULES + tests, then bump RULES.year. All pages regenerate automatically."
