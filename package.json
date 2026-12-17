@@ -1,0 +1,13 @@
+{
+  "name": "offercheck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Compare Indian job offers by real in-hand pay, and plan a salary negotiation. FY 2026-27.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "serve": "npx -y serve site"
+  },
+  "license": "MIT"
+}

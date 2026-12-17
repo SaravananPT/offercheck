@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfferCheck — Compare job offers by real in-hand salary (FY 2026-27)</title>
+<meta name="description" content="Got a job offer? See the real monthly in-hand for every offer side by side, new vs old regime, PF, gratuity, variable pay, ESOPs and joining bonus. Then get a counter-offer number and negotiation script. Free, private, FY 2026-27.">
+<link rel="canonical" href="{{BASE_URL}}/">
+<meta property="og:title" content="OfferCheck — Which offer actually pays more?">
+<meta property="og:description" content="Compare Indian job offers by real in-hand pay and get a counter-offer number. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{BASE_URL}}/">
+<meta property="og:image" content="{{BASE_URL}}/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"OfferCheck","applicationCategory":"FinanceApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"description":"Compare Indian job offers by real in-hand salary and plan a salary negotiation. FY 2026-27 tax rules."}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><span class="logo">₹</span>OfferCheck</a>
+  <nav>
+    <a href="#compare">Compare</a><a href="#calc">In-hand</a><a href="#reverse">Target CTC</a><a href="#negotiate">Negotiate</a><a href="#pricing">Pricing</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">For Indian job switchers · {{YEAR}} tax rules</p>
+  <h1>A higher CTC doesn't always mean more money in your bank.</h1>
+  <p class="lede">Put your offers side by side and see the <b>real monthly in-hand</b> after tax, PF, gratuity, variable pay and joining bonus. Then get a counter-offer number and a script for the HR call.</p>
+  <p class="trust">🔒 Everything runs in your browser. Your salary is never uploaded or stored on a server.</p>
+</section>
+
+<main>
+<!-- COMPARE -->
+<section id="compare" class="card">
+  <div class="card-head">
+    <h2>Compare offers</h2>
+    <div class="actions">
+      <button class="ghost" id="addOffer">+ Add offer</button>
+      <button class="ghost" id="shareBtn" title="Copy a link with these numbers. The numbers live in the link itself, not on a server">Copy share link</button>
+      <button class="ghost" id="printBtn">Save as PDF</button>
+    </div>
+  </div>
+  <div id="offerCols" class="cols"></div>
+  <div id="verdict" class="verdict" aria-live="polite"></div>
+  <div class="tablewrap"><table id="cmpTable"></table></div>
+  <p class="fine">Assumes variable pay at the payout % you enter, PF on basic, and gratuity at 4.81% of basic held inside CTC (you get it only after about 5 years). Regime = whichever costs you less tax. Professional tax is approximate by state.</p>
+</section>
+
+<!-- CALC -->
+<section id="calc" class="card">
+  <h2>CTC → in-hand calculator</h2>
+  <div class="grid2">
+    <form id="calcForm" class="form"></form>
+    <div id="calcOut" class="out"></div>
+  </div>
+</section>
+
+<!-- REVERSE -->
+<section id="reverse" class="card">
+  <h2>What CTC do I need for a target in-hand?</h2>
+  <div class="row">
+    <label>Monthly in-hand I want <input type="number" id="revTarget" value="150000" step="5000" min="0"></label>
+    <label>Variable as % of CTC <input type="number" id="revVar" value="10" min="0" max="60"></label>
+    <label>Basic % of fixed <input type="number" id="revBasic" value="50" min="20" max="80"></label>
+  </div>
+  <div id="revOut" class="big"></div>
+</section>
+
+<!-- NEGOTIATE -->
+<section id="negotiate" class="card">
+  <h2>Negotiation planner</h2>
+  <p class="muted">Only your own numbers go in. We don't invent market data. You get an opening ask, a target, a walk-away line, and scripts that use those numbers.</p>
+  <div class="row">
+    <label>Current CTC (₹) <input type="number" id="negCur" value="1000000" step="10000"></label>
+    <label>Offer CTC (₹) <input type="number" id="negOffer" value="1250000" step="10000"></label>
+    <label>Competing offer CTC (₹, optional) <input type="number" id="negComp" value="0" step="10000"></label>
+    <label>Hike you want (%) <input type="number" id="negHike" value="40" step="5"></label>
+    <label>Your name <input type="text" id="negName" value="" placeholder="Your name"></label>
+    <label>Company <input type="text" id="negCo" value="" placeholder="Company"></label>
+  </div>
+  <div id="negOut"></div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" class="card">
+  <h2>Pricing</h2>
+  <div class="plans">
+    <div class="plan">
+      <h3>Free</h3><p class="price">₹0</p>
+      <ul><li>Unlimited offer comparisons</li><li>New vs old regime, PF, gratuity, NPS, ESOPs</li><li>Target-CTC calculator</li><li>Negotiation planner and 3 scripts</li><li>Share links and PDF export</li></ul>
+    </div>
+    <div class="plan pro">
+      <h3>Offer Review Pack</h3><p class="price">₹299 <span>one-time</span></p>
+      <ul><li>Full negotiation playbook (12 scripts: notice-period buyout, variable to fixed, joining bonus, relocation, ESOP questions)</li><li>Offer-letter red-flag checklist (clawbacks, bond clauses, variable fine print)</li><li>Printable report for your HR call</li><li>Free updates for every Budget</li></ul>
+      <a id="proBtn" class="btn" href="#" target="_blank" rel="noopener">Get early access</a>
+      <p class="fine" id="proNote"></p>
+    </div>
+  </div>
+</section>
+
+<section class="card faq">
+  <h2>FAQ</h2>
+  <details><summary>Is a ₹12.75 lakh salary really tax-free?</summary><p>Under the new regime for {{YEAR}}, yes for salary income. The ₹75,000 standard deduction brings ₹12.75L down to ₹12L of taxable income, and the Section 87A rebate cancels tax up to ₹12L. Just above that, marginal relief means your tax can't exceed the amount you earn above ₹12L.</p></details>
+  <details><summary>Why is my in-hand so much lower than CTC ÷ 12?</summary><p>CTC includes money you don't receive monthly: employer PF, gratuity (paid only after about 5 years), insurance, and variable pay that depends on performance. Your own PF, professional tax and income tax also come out of each paycheck.</p></details>
+  <details><summary>How do the new Labour Codes change my salary?</summary><p>The codes require wages (basic + DA) to be at least 50% of total pay. A higher basic means higher PF and gratuity, which lowers monthly in-hand at the same CTC but raises long-term savings. OfferCheck defaults to a 50% basic. You can change it.</p></details>
+  <details><summary>Is this tax advice?</summary><p>No. It's an estimate based on published {{YEAR}} rules. Your payroll may differ because of perquisites, other income, or how your employer structures salary. Check with a CA before making big decisions.</p></details>
+  <details><summary>Where do the CTC-specific pages come from?</summary><p>They're generated from the same open-source calculator. Browse <a href="ctc/">in-hand salary for every CTC from ₹3L to ₹1Cr</a>.</p></details>
+</section>
+</main>
+
+<footer>
+  <p>OfferCheck · Built for Indian job switchers · <a href="ctc/">In-hand by CTC</a> · <a href="{{REPO_URL}}">Open source</a> · <a href="privacy.html">Privacy</a></p>
+  <p class="fine">Estimates only, not tax or legal advice. {{YEAR}} rules (Income-tax Act, 2025; Budget 2026 slabs unchanged).</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
