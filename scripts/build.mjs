@@ -108,7 +108,7 @@ writeFileSync(`${OUT}/ctc/index.html`, shell(`CTC to in-hand salary table ${YEAR
 
 // ---------- drip-published page families ----------
 const ctx = { BASE_URL, LAUNCH_DATE, PAGES_PER_DAY };
-const live = publishedPages(ctx, new Date(), STRATEGY);
+const live = publishedPages(ctx, process.env.PAUSED_AT ? new Date(process.env.PAUSED_AT + 'T00:00:00Z') : new Date(), STRATEGY); // controller can freeze growth
 for (const pg of live) {
   mkdirSync(`${OUT}/${pg.path}`, { recursive: true });
   writeFileSync(`${OUT}/${pg.path}index.html`, shell(pg.title, pg.desc, pg.path, pg.body));

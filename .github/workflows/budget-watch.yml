@@ -2,6 +2,7 @@ name: budget-watch
 # Tax rules change with each Union Budget (1 Feb). Opens a reminder issue so the engine gets re-verified.
 on:
   schedule: [{ cron: "0 6 2 2 *" }]
+  workflow_dispatch:
 permissions: { issues: write }
 jobs:
   remind:

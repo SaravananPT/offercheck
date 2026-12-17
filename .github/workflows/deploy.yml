@@ -33,6 +33,7 @@ jobs:
           ADSENSE_CLIENT: ${{ env.CF_ENABLED == 'true' && vars.ADSENSE_CLIENT || '' }}
           AFFILIATES_JSON: ${{ env.CF_ENABLED == 'true' && vars.AFFILIATES_JSON || '[]' }}
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          PAUSED_AT: ${{ vars.PAUSED_AT }}
       - name: E2E browser tests on the built site
         run: npx playwright install --with-deps chromium && npx playwright test
       - uses: actions/upload-pages-artifact@v3
