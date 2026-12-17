@@ -34,8 +34,12 @@ jobs:
           AFFILIATES_JSON: ${{ env.CF_ENABLED == 'true' && vars.AFFILIATES_JSON || '[]' }}
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
           PAUSED_AT: ${{ vars.PAUSED_AT }}
+      - run: npx playwright install --with-deps chromium
+      - name: Social feed + image cards
+        run: node scripts/social-feed.mjs && node scripts/cards.mjs
+        env: { BASE_URL: "${{ env.CF_ENABLED == 'true' && vars.CF_BASE_URL || 'https://saravananpt.github.io/offercheck' }}" }
       - name: E2E browser tests on the built site
-        run: npx playwright install --with-deps chromium && npx playwright test
+        run: npx playwright test
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
       - uses: actions/upload-artifact@v4

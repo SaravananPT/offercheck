@@ -31,3 +31,14 @@ test('drip schedule is monotonic and break-even math is sane', async () => {
   const be = breakEvenDeductions(2000000);
   assert.ok(be > 300000 && be < 900000, String(be));
 });
+
+test('social feed is factual and links to live pages', async () => {
+  const { feedItems } = await import('../scripts/social-feed.mjs');
+  const items = feedItems('https://x.test');
+  assert.ok(items.length >= 10);
+  for (const it of items) {
+    assert.ok(it.text.length + it.url.length < 290, `${it.id} too long for Bluesky`);
+    assert.match(it.url, /^https:\/\/x\.test\//);
+    assert.ok(!/</.test(it.headline), `${it.id} headline uses a comparison symbol`);
+  }
+});
