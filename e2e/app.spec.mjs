@@ -94,3 +94,13 @@ test('no horizontal overflow', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test('social feed and image cards ship with the site', async ({ request }) => {
+  const r = await request.get('social-feed.json');
+  expect(r.status()).toBe(200);
+  const { items } = await r.json();
+  expect(items.length).toBeGreaterThan(10);
+  const img = await request.get(`cards/${items[0].id}.jpg`);
+  expect(img.status()).toBe(200);
+  expect(img.headers()['content-type']).toContain('image/jpeg');
+});
