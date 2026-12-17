@@ -3,3 +3,7 @@ node_modules/
 .DS_Store
 monitor-report.md
 weekly-report.md
+test-results/
+playwright-report/
+*.pdf
+.env*

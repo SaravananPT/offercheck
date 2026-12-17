@@ -1,42 +1,102 @@
 name: build-deploy
-# Push → test, build, deploy. Daily cron → rebuild, which publishes the next drip of pages, then pings IndexNow.
+# Push / daily cron / manual → unit + e2e tests → build → deploy → verify live → tag last-good (or roll back).
+# Hosting: Cloudflare Pages when CLOUDFLARE_API_TOKEN is set (commercial use OK) — monetization is ONLY enabled there.
+# Otherwise GitHub Pages (non-commercial: no ads, no checkout link, per GitHub Pages usage limits).
 on:
   push: { branches: [main] }
-  schedule: [{ cron: "30 1 * * *" }]   # 07:00 IST
+  schedule: [{ cron: "30 1 * * *" }]   # 07:00 IST — publishes the next drip of pages
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: false }
+    inputs:
+      ref: { description: "Git ref to deploy (rollback uses last-good)", required: false, default: "" }
+permissions: { contents: write, pages: write, id-token: write, actions: write, issues: write }
+concurrency: { group: deploy, cancel-in-progress: false }
 env:
-  PRO_URL: ${{ vars.PRO_URL }}
-  ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}
-  GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
-  AFFILIATES_JSON: ${{ vars.AFFILIATES_JSON }}
-  BASE_URL: ${{ vars.BASE_URL || 'https://saravananpt.github.io/offercheck' }}
+  CF_ENABLED: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs: { sha: "${{ steps.sha.outputs.sha }}" }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref || github.sha }}" }
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - run: npm test
-      - run: npm run build
+      - name: Build (monetized only on Cloudflare)
+        run: npm run build
+        env:
+          BASE_URL: ${{ env.CF_ENABLED == 'true' && vars.CF_BASE_URL || 'https://saravananpt.github.io/offercheck' }}
+          PRO_URL: ${{ env.CF_ENABLED == 'true' && vars.PRO_URL || '' }}
+          ADSENSE_CLIENT: ${{ env.CF_ENABLED == 'true' && vars.ADSENSE_CLIENT || '' }}
+          AFFILIATES_JSON: ${{ env.CF_ENABLED == 'true' && vars.AFFILIATES_JSON || '[]' }}
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+      - name: E2E browser tests on the built site
+        run: npx playwright install --with-deps chromium && npx playwright test
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
-  deploy:
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: site, retention-days: 30 }
+  deploy-github-pages:
     needs: build
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+  deploy-cloudflare:
+    needs: build
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site }
+      - name: Deploy to Cloudflare Pages
+        if: ${{ env.CF_ENABLED == 'true' }}
+        run: npx -y wrangler@3 pages deploy site --project-name=offercheck --branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - if: ${{ env.CF_ENABLED != 'true' }}
+        run: echo "Cloudflare not connected yet. Skipping (see docs/OWNER_CHECKLIST.md)."
+  verify:
+    needs: [build, deploy-github-pages, deploy-cloudflare]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Live smoke + e2e against production
+        id: live
+        continue-on-error: true
+        env:
+          BASE_URL: ${{ env.CF_ENABLED == 'true' && vars.CF_BASE_URL || 'https://saravananpt.github.io/offercheck' }}
+        run: |
+          sleep 20
+          node scripts/monitor.mjs
+          npx playwright install --with-deps chromium
+          E2E_BASE_URL="$BASE_URL/" npx playwright test --project=desktop
+      - name: Mark last-good
+        if: ${{ steps.live.outcome == 'success' }}
+        run: git tag -f last-good ${{ needs.build.outputs.sha }} && git push -f origin last-good
+      - name: Roll back to last-good
+        if: ${{ steps.live.outcome != 'success' && inputs.ref == '' }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh label create incident --color d73a4a 2>/dev/null || true
+          gh issue create --label incident --title "🔁 Deploy of ${{ needs.build.outputs.sha }} failed live checks: rolled back" --body "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if git ls-remote --exit-code --tags origin last-good; then gh workflow run build-deploy -f ref=last-good; fi
+          exit 1
   notify-search-engines:
-    needs: deploy
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm run build
-      - run: sleep 30 && node scripts/indexnow.mjs ${{ github.event_name == 'push' && '--all' || '' }}
-        continue-on-error: true
+        env: { BASE_URL: "${{ env.CF_ENABLED == 'true' && vars.CF_BASE_URL || 'https://saravananpt.github.io/offercheck' }}" }
+      - run: node scripts/indexnow.mjs ${{ github.event_name == 'push' && '--all' || '' }}

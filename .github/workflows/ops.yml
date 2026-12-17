@@ -14,7 +14,7 @@ jobs:
       - id: check
         run: node scripts/monitor.mjs
         continue-on-error: true
-        env: { BASE_URL: "${{ vars.BASE_URL || 'https://saravananpt.github.io/offercheck' }}" }
+        env: { BASE_URL: "${{ vars.CF_BASE_URL || 'https://saravananpt.github.io/offercheck' }}" }
       - name: Open or close incident issue
         env: { GH_TOKEN: "${{ github.token }}", OUTCOME: "${{ steps.check.outcome }}" }
         run: |

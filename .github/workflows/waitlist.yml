@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v7
-        env: { PRO_URL: "${{ vars.PRO_URL }}", SITE: "${{ vars.BASE_URL || 'https://saravananpt.github.io/offercheck' }}" }
+        env: { PRO_URL: "${{ vars.PRO_URL }}", SITE: "${{ vars.CF_BASE_URL || 'https://saravananpt.github.io/offercheck' }}" }
         with:
           script: |
             const { owner, repo } = context.repo;

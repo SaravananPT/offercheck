@@ -18,7 +18,7 @@ jobs:
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
           GUMROAD_TOKEN: ${{ secrets.GUMROAD_TOKEN }}
-          BASE_URL: ${{ vars.BASE_URL || 'https://saravananpt.github.io/offercheck' }}
+          BASE_URL: ${{ vars.CF_BASE_URL || 'https://saravananpt.github.io/offercheck' }}
       - name: Commit strategy + metrics log
         run: |
           git config user.name "offercheck-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
